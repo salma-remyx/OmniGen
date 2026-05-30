@@ -108,3 +108,16 @@ def vae_encode_list(vae, x, weight_dtype):
         latents.append(img)
     return latents
 
+
+def verify_generated_images(images, **kwargs):
+    """Run region-level symbolic verification over generated images.
+
+    Thin adapter used by ``OmniGenPipeline`` to attach a structured
+    verification report (symbolic bounding boxes + binary verdict) to its
+    output. See ``OmniGen/region_verifier.py`` for the method, adapted from
+    OmniVerifier-M1 (https://arxiv.org/abs/2605.28805v1).
+    """
+    from OmniGen.region_verifier import verify_images
+    return verify_images(images, **kwargs)
+
+

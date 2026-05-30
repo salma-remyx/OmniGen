@@ -69,6 +69,9 @@ class OmniGenPipeline:
         self.vae.eval()
 
         self.model_cpu_offload = False
+        # Holds the most recent region-level verification reports when
+        # __call__ is invoked with verify=True (see OmniGen.region_verifier).
+        self.last_verification_reports = None
 
     @classmethod
     def from_pretrained(cls, model_name, vae_path: str=None):
@@ -154,6 +157,8 @@ class OmniGenPipeline:
         dtype: torch.dtype = torch.bfloat16,
         seed: int = None,
         output_type: str = "pil",
+        verify: bool = False,
+        verify_grid_size: int = 8,
         ):
         r"""
         Function invoked when calling the pipeline for generation.
@@ -317,5 +322,12 @@ class OmniGenPipeline:
 
         torch.cuda.empty_cache()  # Clear VRAM
         gc.collect()              # Run garbage collection to free system RAM
+
+        if verify and output_type != "pt":
+            from OmniGen.utils import verify_generated_images
+            self.last_verification_reports = verify_generated_images(output_images, grid_size=verify_grid_size)
+            num_flagged = sum(1 for r in self.last_verification_reports if not r["passed"])
+            if num_flagged:
+                logger.info(f"Region verifier flagged {num_flagged}/{len(output_images)} generated image(s) for region-level recalibration; see pipeline.last_verification_reports")
 
         return output_images
