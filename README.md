@@ -211,6 +211,40 @@ If you find this repository useful, please consider giving a star ⭐ and citati
 ```
 
 
+---
+
+## Region-level output verification — adapted from *OmniVerifier-M1: Multimodal Meta-Verifier with Explicit Structured Recalibration*
+
+`OmniGenPipeline.__call__` accepts an optional `verify=True` flag that runs a
+lightweight, rule-based **symbolic** verifier over each generated image and
+stores the result on `pipeline.last_verification_reports`:
+
+```python
+images = pipe(prompt="a red apple on a white plate", verify=True)
+for report in pipe.last_verification_reports:
+    print(report["passed"], report["score"])
+    for region in report["regions"]:
+        print(region["box"], region["reason"], region["severity"])
+```
+
+Each report contains a binary verdict, an overall score, and a list of
+**bounding boxes** that localize suspect regions (blank/dropped content,
+blown-out clipping, high-frequency artifacts) with per-region rationales.
+This structured signal is meant to drive region-level recalibration /
+regeneration loops around the existing inference path.
+
+The implementation lives in `OmniGen/region_verifier.py` (wired in through
+`OmniGen.utils.verify_generated_images`). It ports the paper's key insight —
+that *symbolic* verifier outputs (bounding boxes) make a stronger,
+rule-based meta-verification signal than free-form textual rationales — into
+a dependency-free heuristic. The paper's trained neural verifier, decoupled
+RL reward optimization, and the M1-TTS agentic self-correction policy are
+**not** reproduced here; only the symbolic error-localization + rule-based
+scoring layer is.
+
+Contributed via [Remyx Recommendation](https://engine.remyx.ai).
+
+
 
 
 
